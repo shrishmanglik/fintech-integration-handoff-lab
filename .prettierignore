@@ -1,0 +1,9 @@
+.next/
+coverage/
+docs/evidence/report/
+docs/screenshots/
+node_modules/
+output/
+package-lock.json
+playwright-report/
+test-results/
