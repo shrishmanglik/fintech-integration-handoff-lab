@@ -13,17 +13,17 @@ The build must demonstrate a commercially coherent integration handoff without c
 Use a Next.js 16 TypeScript modular monolith with six inward-facing boundaries:
 
 1. Zod domain contracts parse all source, provider, fixture, command, report, approval, handoff, and receipt shapes.
-2. Pure policies decide source authority, restricted-field presence, adapter scope, approval freshness, and separation of duties.
+2. Pure policies decide source authority, restricted-field presence, adapter scope, duplicate prerequisites, and indeterminate outcomes.
 3. A deterministic synthetic engine models only declared sandbox capabilities and explicit transport outcomes.
-4. The service orchestrates commands without importing UI or network state.
+4. The service owns ephemeral in-process session evidence and derives approval, reconciliation, and handoff decisions from it rather than caller assertions.
 5. The API parses commands and returns typed deterministic results.
-6. The client store retains only the current browser-session evidence journey.
+6. The client store retains the current browser view and an opaque session identifier; it has no authority to assert completed evidence or actor roles.
 
-Canonical JSON and SHA-256 bind contracts and receipts. A timeout after possible commit remains `INDETERMINATE` until a read-only reconciliation function returns provider/client agreement. Approval uses the exact contract hash. Handoff requires both a positive run and a reconciled timeout, operated by a non-builder role.
+Canonical JSON and SHA-256 bind contracts and receipts. A timeout after possible commit remains `INDETERMINATE` until the session contains an open case and read-only provider/client fixture digests that agree on one effect. Approval requires the server contract hash and a receipt-verified accepted run. Handoff derives its evidence bundle from session reports and a fixed receiving-role simulation; callers cannot supply decisions or role labels.
 
 ## Persistence decision
 
-Persistence is intentionally absent. The implemented acceptance question does not require authentication, tenancy, or cross-session retention. Adding a database here would create undeveloped security and operational claims without improving the primary recruiter-inspectable journey.
+Durable persistence is intentionally absent. The implemented acceptance question uses ephemeral in-process state but does not require authentication, tenancy, or cross-session retention. Adding a database here would create undeveloped security and operational claims without improving the primary recruiter-inspectable journey.
 
 If evidence retention becomes an authorized requirement, the next architecture slice is Supabase Postgres with:
 
@@ -47,6 +47,6 @@ Positive:
 
 Tradeoffs:
 
-- State resets with the browser session.
+- State resets with the browser session, explicit reset command, or server process.
 - Provider latency, signature libraries, account modes, and live webhook delivery are not proven.
 - Receipt hashes demonstrate internal tamper evidence, not external timestamping or non-repudiation.

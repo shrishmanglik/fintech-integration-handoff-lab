@@ -13,11 +13,14 @@ export const DecisionSchema = z.enum([
   "BLOCKED_SOURCE_AUTHORITY",
   "BLOCKED_RESTRICTED_FIELD",
   "BLOCKED_ADAPTER_AUTHORITY",
+  "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL",
+  "BLOCKED_NO_OPEN_RECONCILIATION",
   "DUPLICATE_NO_EFFECT",
   "INDETERMINATE",
   "RECONCILED_CONFIRMED",
   "BLOCKED_STALE_APPROVAL",
   "BLOCKED_SELF_APPROVAL",
+  "BLOCKED_MISSING_ACCEPTANCE_EVIDENCE",
   "APPROVED_EXACT_HASH",
   "HANDOFF_ACCEPTED",
   "HANDOFF_NOT_ACCEPTED",
@@ -111,26 +114,41 @@ export const ExecutionReportSchema = z.object({
   receipts: z.array(ReceiptSchema),
 });
 
+const SessionIdSchema = z.uuid();
+const Sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
+
 export const LabCommandSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("run"), fixtureId: z.string() }),
-  z.object({ action: z.literal("reconcile"), fixtureId: z.string() }),
-  z.object({
-    action: z.literal("approve"),
-    artifactHash: z.string(),
-    approvedHash: z.string(),
-    proposerRole: ActorRoleSchema,
-    approverRole: ActorRoleSchema,
-  }),
-  z.object({
-    action: z.literal("handoff"),
-    completedDecisions: z.array(DecisionSchema),
-    operatorRole: ActorRoleSchema,
-    supportOwner: z.string(),
-  }),
-  z.object({
-    action: z.literal("commercial-phase"),
-    evidenceIds: z.array(z.string()),
-  }),
+  z
+    .object({
+      action: z.literal("run"),
+      sessionId: SessionIdSchema,
+      fixtureId: z.string(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("reconcile"),
+      sessionId: SessionIdSchema,
+      fixtureId: z.string(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("approve"),
+      sessionId: SessionIdSchema,
+      artifactHash: Sha256Schema,
+    })
+    .strict(),
+  z
+    .object({ action: z.literal("handoff"), sessionId: SessionIdSchema })
+    .strict(),
+  z.object({ action: z.literal("reset"), sessionId: SessionIdSchema }).strict(),
+  z
+    .object({
+      action: z.literal("commercial-phase"),
+      evidenceIds: z.array(z.string()),
+    })
+    .strict(),
 ]);
 
 export type ActorRole = z.infer<typeof ActorRoleSchema>;

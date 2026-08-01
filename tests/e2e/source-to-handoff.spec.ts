@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("source-to-handoff journey proves normal, blocked, and recovery paths", async ({
   page,
@@ -72,6 +73,26 @@ test("source-to-handoff journey proves normal, blocked, and recovery paths", asy
   await expect(
     page.getByRole("button", { name: "Ownership accepted" }),
   ).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download evidence bundle" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("synthetic-handoff-bundle.json");
+  const downloadPath = await download.path();
+  expect(downloadPath).not.toBeNull();
+  const bundle = JSON.parse(await readFile(downloadPath!, "utf8")) as {
+    schemaVersion: string;
+    approvedArtifactHash: string;
+    receiptChainsValid: boolean;
+    evidenceReceiptHashes: string[];
+    bundleDigest: string;
+  };
+  expect(bundle).toMatchObject({
+    schemaVersion: "handoff-bundle-v1",
+    receiptChainsValid: true,
+  });
+  expect(bundle.approvedArtifactHash).toMatch(/^[a-f0-9]{64}$/);
+  expect(bundle.bundleDigest).toMatch(/^[a-f0-9]{64}$/);
+  expect(bundle.evidenceReceiptHashes.length).toBeGreaterThan(0);
   expect(consoleErrors).toEqual([]);
 });
 

@@ -35,6 +35,7 @@ async function sendCommand(command: Record<string, unknown>): Promise<unknown> {
 
 export function LabWorkspace() {
   const {
+    sessionId,
     reports,
     approval,
     handoff,
@@ -74,7 +75,7 @@ export function LabWorkspace() {
     setPending(`${action}:${fixtureId}`);
     setError(null);
     try {
-      const raw = await sendCommand({ action, fixtureId });
+      const raw = await sendCommand({ action, sessionId, fixtureId });
       addReport(ExecutionReportSchema.parse(raw));
     } catch (cause) {
       setError(
@@ -92,10 +93,8 @@ export function LabWorkspace() {
     try {
       const result = (await sendCommand({
         action: "approve",
+        sessionId,
         artifactHash: hash,
-        approvedHash: hash,
-        proposerRole: "implementer",
-        approverRole: "reviewer",
       })) as {
         decision: string;
         state: string;
@@ -117,14 +116,13 @@ export function LabWorkspace() {
     try {
       const result = (await sendCommand({
         action: "handoff",
-        completedDecisions,
-        operatorRole: "support_owner",
-        supportOwner: "synthetic-receiving-engineer",
+        sessionId,
       })) as {
         decision: string;
         state: string;
         reasons: string[];
         bundleDigest: string;
+        bundle: Record<string, unknown>;
       };
       setHandoff(result);
     } catch (cause) {
@@ -134,6 +132,32 @@ export function LabWorkspace() {
     } finally {
       setPending(null);
     }
+  }
+
+  async function resetSession() {
+    setPending("reset");
+    try {
+      await sendCommand({ action: "reset", sessionId });
+      reset();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unknown reset error");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  function downloadHandoffBundle() {
+    if (!handoff?.bundle) return;
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(handoff.bundle, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "synthetic-handoff-bundle.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -154,7 +178,12 @@ export function LabWorkspace() {
             This is an executable reference workflow—not a provider dashboard.
           </p>
         </div>
-        <Button onClick={reset} type="button" variant="secondary">
+        <Button
+          disabled={pending !== null}
+          onClick={resetSession}
+          type="button"
+          variant="secondary"
+        >
           <RotateCcw aria-hidden="true" className="mr-2 size-4" /> Reset session
         </Button>
       </div>
@@ -319,6 +348,16 @@ export function LabWorkspace() {
                     ? "Ownership accepted"
                     : "Run handoff drill"}
                 </Button>
+                {handoff?.decision === "HANDOFF_ACCEPTED" ? (
+                  <Button
+                    className="mt-2 w-full"
+                    onClick={downloadHandoffBundle}
+                    type="button"
+                    variant="secondary"
+                  >
+                    Download evidence bundle
+                  </Button>
+                ) : null}
               </div>
             </CardContent>
           </Card>

@@ -1,9 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { integrationContractHash } from "@/domain/fixtures";
-import { handleLabCommand, publicLabMetadata } from "@/services/lab-service";
+import {
+  handleLabCommand,
+  publicLabMetadata,
+  resetLabSessionsForTest,
+} from "@/services/lab-service";
+
+const sessionId = "00000000-0000-4000-8000-000000000001";
 
 describe("lab service boundary", () => {
+  beforeEach(() => resetLabSessionsForTest());
+
   it("publishes an explicit zero-provider zero-model metadata boundary", () => {
     expect(publicLabMetadata).toMatchObject({
       synthetic: true,
@@ -12,62 +20,116 @@ describe("lab service boundary", () => {
     });
   });
 
-  it("executes a named fixture through the service", () => {
+  it("executes a named fixture through an evidence-bound session", () => {
     expect(
-      handleLabCommand({ action: "run", fixtureId: "good-payment" }),
-    ).toMatchObject({ decision: "SANDBOX_ACCEPTED" });
+      handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" }),
+    ).toMatchObject({
+      decision: "SANDBOX_ACCEPTED",
+    });
   });
 
   it("rejects an unknown fixture", () => {
     expect(() =>
-      handleLabCommand({ action: "run", fixtureId: "missing" }),
+      handleLabCommand({ action: "run", sessionId, fixtureId: "missing" }),
     ).toThrow("Unknown fixture");
   });
 
-  it("blocks stale approval", () => {
+  it("blocks duplicate delivery until the original exists, then links it", () => {
     expect(
       handleLabCommand({
-        action: "approve",
-        artifactHash: "v2",
-        approvedHash: "v1",
-        proposerRole: "implementer",
-        approverRole: "reviewer",
+        action: "run",
+        sessionId,
+        fixtureId: "duplicate-event",
       }),
-    ).toMatchObject({ decision: "BLOCKED_STALE_APPROVAL" });
+    ).toMatchObject({ decision: "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL" });
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
+    expect(
+      handleLabCommand({
+        action: "run",
+        sessionId,
+        fixtureId: "duplicate-event",
+      }),
+    ).toMatchObject({
+      decision: "DUPLICATE_NO_EFFECT",
+      acceptedClientEffects: 1,
+    });
   });
 
-  it("accepts exact-hash independent approval", () => {
+  it("blocks reconciliation until a timeout opens a case", () => {
+    expect(
+      handleLabCommand({
+        action: "reconcile",
+        sessionId,
+        fixtureId: "timeout-after-commit",
+      }),
+    ).toMatchObject({ decision: "BLOCKED_NO_OPEN_RECONCILIATION" });
+    handleLabCommand({
+      action: "run",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    expect(
+      handleLabCommand({
+        action: "reconcile",
+        sessionId,
+        fixtureId: "timeout-after-commit",
+      }),
+    ).toMatchObject({ decision: "RECONCILED_CONFIRMED" });
+  });
+
+  it("requires an accepted receipt chain and exact server contract for approval", () => {
     expect(
       handleLabCommand({
         action: "approve",
+        sessionId,
         artifactHash: integrationContractHash,
-        approvedHash: integrationContractHash,
-        proposerRole: "implementer",
-        approverRole: "reviewer",
+      }),
+    ).toMatchObject({ decision: "BLOCKED_MISSING_ACCEPTANCE_EVIDENCE" });
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
+    expect(
+      handleLabCommand({
+        action: "approve",
+        sessionId,
+        artifactHash: "0".repeat(64),
+      }),
+    ).toMatchObject({ decision: "BLOCKED_STALE_APPROVAL" });
+    expect(
+      handleLabCommand({
+        action: "approve",
+        sessionId,
+        artifactHash: integrationContractHash,
       }),
     ).toMatchObject({ decision: "APPROVED_EXACT_HASH" });
   });
 
-  it("requires recovery evidence before handoff acceptance", () => {
-    expect(
-      handleLabCommand({
-        action: "handoff",
-        completedDecisions: ["SANDBOX_ACCEPTED"],
-        operatorRole: "support_owner",
-        supportOwner: "synthetic-engineer",
-      }),
-    ).toMatchObject({ decision: "HANDOFF_NOT_ACCEPTED" });
-  });
-
-  it("accepts a complete non-builder handoff drill", () => {
-    expect(
-      handleLabCommand({
-        action: "handoff",
-        completedDecisions: ["SANDBOX_ACCEPTED", "RECONCILED_CONFIRMED"],
-        operatorRole: "support_owner",
-        supportOwner: "synthetic-engineer",
-      }),
-    ).toMatchObject({ decision: "HANDOFF_ACCEPTED" });
+  it("derives handoff evidence server-side and emits a verified bundle", () => {
+    expect(handleLabCommand({ action: "handoff", sessionId })).toMatchObject({
+      decision: "HANDOFF_NOT_ACCEPTED",
+    });
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
+    handleLabCommand({
+      action: "run",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    handleLabCommand({
+      action: "reconcile",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    handleLabCommand({
+      action: "approve",
+      sessionId,
+      artifactHash: integrationContractHash,
+    });
+    expect(handleLabCommand({ action: "handoff", sessionId })).toMatchObject({
+      decision: "HANDOFF_ACCEPTED",
+      bundle: {
+        approvedArtifactHash: integrationContractHash,
+        receiptChainsValid: true,
+        receivingRole: "support_owner",
+      },
+    });
   });
 
   it("blocks commercial phase language without evidence", () => {

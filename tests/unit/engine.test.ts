@@ -26,8 +26,18 @@ describe("deterministic payment-sandbox engine", () => {
     expect(JSON.stringify(result)).not.toContain("synthetic-prohibited-value");
   });
 
-  it("suppresses duplicate business effects", () => {
-    const result = executeFixture(getFixture("duplicate-event")!);
+  it("blocks a duplicate without an original and suppresses it when bound", () => {
+    expect(executeFixture(getFixture("duplicate-event")!)).toMatchObject({
+      decision: "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL",
+      adapterCallCount: 0,
+      acceptedClientEffects: 0,
+    });
+    const result = executeFixture(getFixture("duplicate-event")!, {
+      originalOperation: {
+        operationKey: getFixture("duplicate-event")!.operationKey,
+        terminalReceiptHash: "a".repeat(64),
+      },
+    });
     expect(result).toMatchObject({
       decision: "DUPLICATE_NO_EFFECT",
       adapterCallCount: 0,
@@ -46,8 +56,21 @@ describe("deterministic payment-sandbox engine", () => {
     expect(result.trace).toContain("reconciliation:open");
   });
 
-  it("reconciles through the read-only evidence path", () => {
-    const result = reconcileFixture(getFixture("timeout-after-commit")!);
+  it("requires an open case and matching read-only evidence to reconcile", () => {
+    expect(reconcileFixture(getFixture("timeout-after-commit")!)).toMatchObject(
+      {
+        decision: "BLOCKED_NO_OPEN_RECONCILIATION",
+      },
+    );
+    const initial = executeFixture(getFixture("timeout-after-commit")!);
+    const result = reconcileFixture(getFixture("timeout-after-commit")!, {
+      correlationId: initial.correlationId,
+      providerRecordDigest: "b".repeat(64),
+      clientRecordDigest: "c".repeat(64),
+      providerEffectCount: 1,
+      clientEffectCount: 1,
+      readOnly: true,
+    });
     expect(result).toMatchObject({
       decision: "RECONCILED_CONFIRMED",
       state: "reconciled",

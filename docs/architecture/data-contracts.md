@@ -7,11 +7,11 @@
 | `SourceRecord`     | Bind the workflow to an authoritative public reference | authority, URL, capture time, version, digest, owner                                     |
 | `ProviderContract` | Declare the only allowed synthetic adapter surface     | sandbox environment, capabilities, idempotency, webhook and error rules                  |
 | `Fixture`          | Reproduce one test condition                           | source/version, actor, operation key, payload, transport outcome                         |
-| `LabCommand`       | Parse the API use case                                 | run, reconcile, approve, handoff, or commercial-phase gate                               |
+| `LabCommand`       | Parse the strict API use case                          | opaque session ID plus run, reconcile, approve, handoff, reset, or commercial-phase gate |
 | `ExecutionReport`  | Return the decision and effect accounting              | decision, state, reasons, unresolved items, adapter/model/effect counts, trace, receipts |
 | `Receipt`          | Create replayable tamper-evident evidence              | sequence, previous hash, current hash, timestamp, actor, action, subject, payload digest |
 
-All runtime commands are parsed by Zod at `POST /api/lab`. Unknown fixtures fail closed. The service boundary returns values; it has no provider account, database, filesystem, or AI dependency.
+All runtime commands are strictly parsed by Zod at `POST /api/lab`; extra caller-supplied evidence and role fields fail. Unknown fixtures fail closed. The service boundary retains ephemeral in-process session evidence and returns derived values; it has no provider account, durable database, filesystem, or AI dependency.
 
 ## Deterministic state transitions
 
@@ -26,4 +26,4 @@ There is no automatic transition from `indeterminate` to success and no automati
 
 ## Proposed persistence model
 
-No persistence is implemented. If authorized later, a normalized design would likely include `workspaces`, `integration_contracts`, `scenario_runs`, `receipts`, `approvals`, and `handoffs`. Exact columns, retention, tenant semantics, authentication source, and RLS policies are `UNKNOWN` until the persistence requirement and threat model are approved. No SQL file is included because speculative schema theatre would be weaker than an explicit boundary.
+No durable persistence is implemented. If authorized later, a normalized design would likely include `workspaces`, `integration_contracts`, `scenario_runs`, `receipts`, `approvals`, and `handoffs`. Exact columns, retention, tenant semantics, authentication source, and RLS policies are `UNKNOWN` until the persistence requirement and threat model are approved. No SQL file is included because speculative schema theatre would be weaker than an explicit boundary.

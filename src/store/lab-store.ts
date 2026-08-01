@@ -10,9 +10,11 @@ interface SimpleDecision {
   reasons: string[];
   approvalDigest?: string;
   bundleDigest?: string;
+  bundle?: Record<string, unknown>;
 }
 
 interface LabState {
+  sessionId: string;
   reports: ExecutionReport[];
   approval: SimpleDecision | null;
   handoff: SimpleDecision | null;
@@ -27,6 +29,7 @@ interface LabState {
 }
 
 export const useLabStore = create<LabState>((set) => ({
+  sessionId: crypto.randomUUID(),
   reports: [],
   approval: null,
   handoff: null,
@@ -40,6 +43,7 @@ export const useLabStore = create<LabState>((set) => ({
   setError: (error) => set({ error }),
   reset: () =>
     set({
+      sessionId: crypto.randomUUID(),
       reports: [],
       approval: null,
       handoff: null,

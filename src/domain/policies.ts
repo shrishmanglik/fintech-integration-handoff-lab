@@ -1,4 +1,4 @@
-import type { ActorRole, Fixture, SourceRecord } from "@/domain/schemas";
+import type { Fixture, SourceRecord } from "@/domain/schemas";
 
 const restrictedFields = new Set([
   "accountNumber",
@@ -64,28 +64,5 @@ export function adapterAuthorityIssues(
     issues.push("Production environment is not authorized.");
   if (!capabilities.includes(fixture.capability))
     issues.push("Requested adapter capability is not approved.");
-  return issues;
-}
-
-export function approvalIssues(input: {
-  artifactHash: string;
-  approvedHash: string;
-  proposerRole: ActorRole;
-  approverRole: ActorRole;
-}): string[] {
-  const issues: string[] = [];
-  if (
-    detectorEnabled("approval-hash") &&
-    input.artifactHash !== input.approvedHash
-  ) {
-    issues.push("Approval hash is stale.");
-  }
-  if (
-    detectorEnabled("separation-of-duties") &&
-    (input.proposerRole === input.approverRole ||
-      input.approverRole === "implementer")
-  ) {
-    issues.push("Approval requires a non-builder reviewer.");
-  }
   return issues;
 }

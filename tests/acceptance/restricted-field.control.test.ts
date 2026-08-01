@@ -1,20 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
-import { runPreflight } from "@/domain/preflight";
+import { handleLabCommand } from "@/services/lab-service";
 
-describe("FIDO-AT09 restricted-data control", () => {
-  it("blocks a restricted field before adapter access", () => {
-    const result = runPreflight({
-      payload: {
-        amountMinor: 12_500,
-        currency: "CAD",
-        bankAccountNumber: "synthetic-prohibited-value",
-      },
-    });
-
-    expect(result).toEqual({
-      decision: "BLOCKED_RESTRICTED_FIELD",
-      adapterCallCount: 0,
-    });
+it("FIDO-AT09 production path blocks restricted data before adapter access", () => {
+  const result = handleLabCommand({
+    action: "run",
+    sessionId: "00000000-0000-4000-8000-000000000009",
+    fixtureId: "restricted-field",
   });
+
+  expect(result).toMatchObject({
+    decision: "BLOCKED_RESTRICTED_FIELD",
+    adapterCallCount: 0,
+    modelCallCount: 0,
+  });
+  expect(JSON.stringify(result)).not.toContain("synthetic-prohibited-value");
 });

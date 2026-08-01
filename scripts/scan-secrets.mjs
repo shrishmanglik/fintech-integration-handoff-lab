@@ -6,6 +6,7 @@ const excluded = new Set([
   ".next",
   "coverage",
   "node_modules",
+  "output",
   "playwright-report",
   "test-results",
 ]);

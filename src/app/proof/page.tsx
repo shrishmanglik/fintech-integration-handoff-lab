@@ -11,9 +11,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 const implemented = [
   "Typed source, provider, fixture, execution, approval, receipt, and handoff contracts",
-  "Pure deterministic policies for source authority, restricted fields, adapter scope, idempotency, indeterminate state, exact-hash approval, and separation of duties",
+  "Strict commands plus deterministic source, restricted-field, adapter, original-bound duplicate, and indeterminate-state policies",
   "Fixture-backed API boundary with zero provider and model calls",
-  "Hash-chained receipts, deterministic replay, read-only reconciliation, and non-builder handoff gate",
+  "Ephemeral server session evidence, hash-chained receipts, open-case reconciliation, exact-hash reviewer simulation, and derived handoff bundle",
   "Responsive keyboard-operable workflow with explicit populated, blocked, and recovery states",
 ];
 
@@ -110,9 +110,9 @@ export default function ProofPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm leading-6 text-slate-400">
-              The implemented slice is session-scoped, so no database table or
-              RLS claim exists. A future persistence slice must add Supabase RLS
-              to every table before use.
+              The implemented slice uses ephemeral in-process session state, so
+              no durable database table or RLS claim exists. A future
+              persistence slice must add Supabase RLS to every table before use.
             </p>
           </CardContent>
         </Card>

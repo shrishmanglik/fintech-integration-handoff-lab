@@ -17,6 +17,22 @@ import {
 } from "@/domain/schemas";
 import { buildReceiptChain, type ReceiptEvent } from "@/evidence/receipt-chain";
 
+export interface ExecutionContext {
+  originalOperation?: {
+    operationKey: string;
+    terminalReceiptHash: string;
+  };
+}
+
+export interface ReconciliationEvidence {
+  correlationId: string;
+  providerRecordDigest: string;
+  clientRecordDigest: string;
+  providerEffectCount: number;
+  clientEffectCount: number;
+  readOnly: true;
+}
+
 function finish(
   fixture: Fixture,
   decision: Decision,
@@ -76,7 +92,10 @@ function finish(
   });
 }
 
-export function executeFixture(fixture: Fixture): ExecutionReport {
+export function executeFixture(
+  fixture: Fixture,
+  context: ExecutionContext = {},
+): ExecutionReport {
   const source =
     fixture.sourceId === sourceRecord.id ? sourceRecord : undefined;
   const sourceIssues = sourceAuthorityIssues(source);
@@ -134,12 +153,30 @@ export function executeFixture(fixture: Fixture): ExecutionReport {
   }
 
   if (fixture.transport === "duplicate" && detectorEnabled("idempotency")) {
+    if (context.originalOperation?.operationKey !== fixture.operationKey) {
+      return finish(
+        fixture,
+        "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL",
+        "blocked",
+        [
+          "Duplicate delivery has no accepted original operation in this session.",
+        ],
+        {
+          trace: [
+            "signature:verified-fixture",
+            "original-operation:not-found",
+            "adapter:not-called",
+          ],
+        },
+      );
+    }
+
     return finish(
       fixture,
       "DUPLICATE_NO_EFFECT",
       "confirmed",
       [
-        "Repeated event linked to the original operation; no new client effect created.",
+        `Repeated event linked to accepted receipt ${context.originalOperation.terminalReceiptHash}; no new client effect created.`,
       ],
       {
         acceptedClientEffects: 1,
@@ -197,9 +234,44 @@ export function executeFixture(fixture: Fixture): ExecutionReport {
   );
 }
 
-export function reconcileFixture(fixture: Fixture): ExecutionReport {
+export function reconcileFixture(
+  fixture: Fixture,
+  evidence?: ReconciliationEvidence,
+): ExecutionReport {
   const initial = executeFixture(fixture);
   if (initial.decision !== "INDETERMINATE") return initial;
+
+  if (
+    !evidence ||
+    evidence.readOnly !== true ||
+    evidence.correlationId !== initial.correlationId
+  ) {
+    return finish(
+      fixture,
+      "BLOCKED_NO_OPEN_RECONCILIATION",
+      "blocked",
+      ["No evidence-bound indeterminate case is open for this session."],
+      {
+        unresolved: [
+          "Run the timeout fixture before read-only reconciliation.",
+        ],
+        trace: ["reconciliation:blocked-no-open-case"],
+      },
+    );
+  }
+
+  if (evidence.providerEffectCount !== 1 || evidence.clientEffectCount !== 1) {
+    return finish(
+      fixture,
+      "INDETERMINATE",
+      "indeterminate",
+      ["Provider and client evidence do not agree on exactly one effect."],
+      {
+        unresolved: ["Reconciliation evidence mismatch remains open."],
+        trace: [...initial.trace, "reconciliation:evidence-mismatch"],
+      },
+    );
+  }
 
   return finish(
     fixture,
@@ -215,6 +287,8 @@ export function reconcileFixture(fixture: Fixture): ExecutionReport {
         ...initial.trace,
         "provider-read:confirmed",
         "client-ledger:confirmed",
+        `provider-record:${evidence.providerRecordDigest}`,
+        `client-record:${evidence.clientRecordDigest}`,
         "reconciliation:closed",
       ],
     },

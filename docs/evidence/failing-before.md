@@ -1,16 +1,33 @@
 # Failing-before evidence
 
-## Critical restricted-field detector
+## Production-path restricted-field detector
 
-Before the detector was implemented, `runPreflight` returned `SANDBOX_ACCEPTED` and counted one adapter call for every payload. The focused control was run against that intentionally incomplete source:
+With `FIDO_TEST_DISABLE_DETECTOR=restricted-field`, the committed control invokes the shipped `handleLabCommand -> executeFixture` path and fails:
 
 ```text
-npm.cmd run test -- tests/acceptance/restricted-field.control.test.ts --reporter=verbose
-Exit code: 1
+tests/acceptance/restricted-field.control.test.ts
 Expected: BLOCKED_RESTRICTED_FIELD, adapterCallCount 0
 Received: SANDBOX_ACCEPTED, adapterCallCount 1
 Test files: 1 failed
 Tests: 1 failed
 ```
 
-The incomplete source was not committed. After implementing the recursive detector, the focused control passed. The mutation harness now recreates the relevant bad condition through `FIDO_TEST_DISABLE_DETECTOR=restricted-field`, requires the control to fail, restores the detector, and requires two passes. This proves the assertion depends on the detector rather than an adjacent mechanism.
+The mutation harness requires that failure, restores the detector, and requires the production-path control to pass twice. Result: `MUTANT_KILLED_RESTORED_PASS_TWICE`.
+
+## Evidence-bound session authority
+
+An independent review found that the first implementation accepted caller assertions instead of authoritative session evidence. Four focused API controls were added and run before the correction:
+
+```text
+npm run test -- tests/integration/api-authority.control.test.ts --reporter=verbose
+Exit code: 1
+Test files: 1 failed
+Tests: 4 failed
+
+empty hashes -> APPROVED_EXACT_HASH
+caller-asserted decisions -> HANDOFF_ACCEPTED
+duplicate before original -> DUPLICATE_NO_EFFECT
+reconcile before open timeout -> RECONCILED_CONFIRMED
+```
+
+After correction, strict API schemas reject caller-supplied role/evidence fields, approval binds to the current server contract and a receipt-verified accepted run, handoff derives its bundle from server session evidence, a duplicate requires an accepted original receipt, and reconciliation requires a recorded indeterminate case with read-only provider/client fixture digests. The same four tests then pass.

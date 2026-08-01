@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { executeFixture, reconcileFixture } from "@/domain/engine";
+import { executeFixture } from "@/domain/engine";
 import { getFixture, integrationContractHash } from "@/domain/fixtures";
+import { LabCommandSchema } from "@/domain/schemas";
 import { verifyReceiptChain } from "@/evidence/receipt-chain";
 import { handleLabCommand } from "@/services/lab-service";
+
+const session = (suffix: string) =>
+  `00000000-0000-4000-8000-${suffix.padStart(12, "0")}`;
 
 describe("blueprint adjacent-check controls", () => {
   it("FIDO-AT01 blocks missing source authority", () => {
@@ -16,13 +20,13 @@ describe("blueprint adjacent-check controls", () => {
   });
 
   it("FIDO-AT02 blocks an approval bound to an earlier hash", () => {
+    const sessionId = session("2");
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
     expect(
       handleLabCommand({
         action: "approve",
-        artifactHash: "contract-v2",
-        approvedHash: "contract-v1",
-        proposerRole: "implementer",
-        approverRole: "reviewer",
+        sessionId,
+        artifactHash: "0".repeat(64),
       }),
     ).toMatchObject({ decision: "BLOCKED_STALE_APPROVAL" });
   });
@@ -37,27 +41,44 @@ describe("blueprint adjacent-check controls", () => {
     });
   });
 
-  it("FIDO-AT04 preserves one effect and keeps timeout indeterminate", () => {
-    expect(executeFixture(getFixture("duplicate-event")!)).toMatchObject({
+  it("FIDO-AT04 requires an original for duplicates and keeps timeout indeterminate", () => {
+    const sessionId = session("4");
+    expect(
+      handleLabCommand({
+        action: "run",
+        sessionId,
+        fixtureId: "duplicate-event",
+      }),
+    ).toMatchObject({ decision: "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL" });
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
+    expect(
+      handleLabCommand({
+        action: "run",
+        sessionId,
+        fixtureId: "duplicate-event",
+      }),
+    ).toMatchObject({
       decision: "DUPLICATE_NO_EFFECT",
       acceptedClientEffects: 1,
     });
-    expect(executeFixture(getFixture("timeout-after-commit")!)).toMatchObject({
-      decision: "INDETERMINATE",
-      acceptedClientEffects: 0,
-    });
-  });
-
-  it("FIDO-AT05 prevents implementer self-approval", () => {
     expect(
       handleLabCommand({
-        action: "approve",
-        artifactHash: integrationContractHash,
-        approvedHash: integrationContractHash,
-        proposerRole: "implementer",
-        approverRole: "implementer",
+        action: "run",
+        sessionId,
+        fixtureId: "timeout-after-commit",
       }),
-    ).toMatchObject({ decision: "BLOCKED_SELF_APPROVAL" });
+    ).toMatchObject({ decision: "INDETERMINATE", acceptedClientEffects: 0 });
+  });
+
+  it("FIDO-AT05 removes caller authority to claim implementer approval", () => {
+    expect(
+      LabCommandSchema.safeParse({
+        action: "approve",
+        sessionId: session("5"),
+        artifactHash: integrationContractHash,
+        approverRole: "implementer",
+      }).success,
+    ).toBe(false);
   });
 
   it("FIDO-AT06 detects receipt-chain tampering", () => {
@@ -78,23 +99,31 @@ describe("blueprint adjacent-check controls", () => {
     });
   });
 
-  it("FIDO-AT08 rejects incomplete and accepts complete non-builder handoff", () => {
-    expect(
-      handleLabCommand({
-        action: "handoff",
-        completedDecisions: ["SANDBOX_ACCEPTED"],
-        operatorRole: "support_owner",
-        supportOwner: "synthetic-engineer",
-      }),
-    ).toMatchObject({ decision: "HANDOFF_NOT_ACCEPTED" });
-    expect(
-      handleLabCommand({
-        action: "handoff",
-        completedDecisions: ["SANDBOX_ACCEPTED", "RECONCILED_CONFIRMED"],
-        operatorRole: "support_owner",
-        supportOwner: "synthetic-engineer",
-      }),
-    ).toMatchObject({ decision: "HANDOFF_ACCEPTED" });
+  it("FIDO-AT08 derives and verifies complete non-builder handoff evidence", () => {
+    const sessionId = session("8");
+    expect(handleLabCommand({ action: "handoff", sessionId })).toMatchObject({
+      decision: "HANDOFF_NOT_ACCEPTED",
+    });
+    handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
+    handleLabCommand({
+      action: "run",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    handleLabCommand({
+      action: "reconcile",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    handleLabCommand({
+      action: "approve",
+      sessionId,
+      artifactHash: integrationContractHash,
+    });
+    expect(handleLabCommand({ action: "handoff", sessionId })).toMatchObject({
+      decision: "HANDOFF_ACCEPTED",
+      bundle: { receiptChainsValid: true },
+    });
   });
 
   it("FIDO-AT09 prevents restricted data egress and adapter access", () => {
@@ -107,14 +136,31 @@ describe("blueprint adjacent-check controls", () => {
     expect(JSON.stringify(result)).not.toContain("synthetic-prohibited-value");
   });
 
-  it("FIDO-AT10 proves read-only recovery from indeterminate state", () => {
-    expect(reconcileFixture(getFixture("timeout-after-commit")!)).toMatchObject(
-      {
-        decision: "RECONCILED_CONFIRMED",
-        state: "reconciled",
-        acceptedClientEffects: 1,
-      },
-    );
+  it("FIDO-AT10 requires an open case before read-only recovery", () => {
+    const sessionId = session("10");
+    expect(
+      handleLabCommand({
+        action: "reconcile",
+        sessionId,
+        fixtureId: "timeout-after-commit",
+      }),
+    ).toMatchObject({ decision: "BLOCKED_NO_OPEN_RECONCILIATION" });
+    handleLabCommand({
+      action: "run",
+      sessionId,
+      fixtureId: "timeout-after-commit",
+    });
+    expect(
+      handleLabCommand({
+        action: "reconcile",
+        sessionId,
+        fixtureId: "timeout-after-commit",
+      }),
+    ).toMatchObject({
+      decision: "RECONCILED_CONFIRMED",
+      state: "reconciled",
+      acceptedClientEffects: 1,
+    });
   });
 
   it("FIDO-AT11 refuses ROI and viability language without a baseline", () => {
@@ -127,11 +173,12 @@ describe("blueprint adjacent-check controls", () => {
   });
 
   it("FIDO-AT12 keeps production and recurring-product phases blocked", () => {
-    const result = handleLabCommand({
-      action: "commercial-phase",
-      evidenceIds: ["local-demo-only"],
-    });
-    expect(result).toMatchObject({
+    expect(
+      handleLabCommand({
+        action: "commercial-phase",
+        evidenceIds: ["local-demo-only"],
+      }),
+    ).toMatchObject({
       decision: "PHASE_BLOCKED_UNKNOWN_EVIDENCE",
       state: "blocked",
     });

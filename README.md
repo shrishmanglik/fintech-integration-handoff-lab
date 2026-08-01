@@ -20,13 +20,13 @@ The `/workspace` journey exercises one source-bound synthetic payment contract:
 
 1. Accept a valid sandbox payment and record one client effect.
 2. Block a prohibited banking field before adapter or model access.
-3. Suppress a duplicate webhook without a second effect.
+3. Link a duplicate webhook to an accepted original receipt without a second effect.
 4. Hold a timeout in `INDETERMINATE`; never convert uncertainty into success.
-5. Reconcile provider and client state through a read-only path.
-6. Require a non-builder to approve the exact contract hash.
-7. Require a named receiving role to accept the handoff bundle.
+5. Reconcile provider and client state only when an indeterminate case and matching read-only evidence records exist.
+6. Run a server-defined independent-reviewer simulation against the exact current contract hash and a receipt-verified accepted run.
+7. Derive a receiving-role handoff bundle from server-held session evidence and download it for inspection.
 
-Each run returns a typed decision trace and hash-chained receipts. The UI exposes adapter calls, model calls, client effects, receipt count, current state, and contract hash.
+Each run returns a typed decision trace and hash-chained receipts. The UI exposes adapter calls, model calls, client effects, receipt count, current state, and contract hash. Ephemeral in-process session state binds the sequence; callers cannot submit completed decisions or role labels as evidence.
 
 ## Architecture
 
@@ -42,17 +42,17 @@ flowchart LR
   Human["Independent reviewer / support owner"] --> Service
 ```
 
-The repository is a Next.js 16 modular monolith. Zod schemas define source, provider contract, fixture, command, execution report, approval, handoff, and receipt boundaries. Pure domain functions own policy decisions. The API parses every command before the service boundary. Zustand holds only session-scoped browser state.
+The repository is a Next.js 16 modular monolith. Zod schemas define source, provider contract, fixture, command, execution report, approval, handoff, and receipt boundaries. Pure domain functions own policy decisions. The API strictly parses every command before the service boundary. The service owns ephemeral session evidence; Zustand holds the corresponding browser view.
 
 No database is used because the implemented workflow deliberately has no cross-session persistence. Therefore this repository makes no database or RLS claim. If persistence is added, the proposed design uses Supabase Postgres and requires RLS on every table before the feature can ship. See [architecture decisions](docs/architecture/ADR-001-deterministic-session-lab.md) and [data contracts](docs/architecture/data-contracts.md).
 
 ## Deterministic, AI, and human authority
 
-| Layer         | Implemented authority                                                                                                                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deterministic | Schema parsing, source ownership/digest checks, restricted-field detection, capability/environment scope, idempotency and duplicate decisions, indeterminate state, reconciliation, receipt-chain validation, exact-hash approval, and handoff completeness |
-| AI            | None at runtime. Model-call count is structurally `0`; no API key, provider account, inference, or model output is required. A future mapping assistant remains proposed and must not gain execution authority.                                             |
-| Human         | A non-builder approves the exact artifact hash. A receiving support role accepts ownership only after positive and recovery evidence exists. Production/provider mutations remain outside this lab.                                                         |
+| Layer         | Implemented authority                                                                                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deterministic | Strict schema parsing, source ownership/digest checks, restricted-field detection, capability/environment scope, original-bound duplicate decisions, indeterminate cases, evidence-bound reconciliation, receipt-chain validation, server-contract approval, and derived handoff completeness |
+| AI            | None at runtime. Model-call count is structurally `0`; no API key, provider account, inference, or model output is required. A future mapping assistant remains proposed and must not gain execution authority.                                                                               |
+| Human         | The runnable product simulates independent reviewer and receiving-support roles; the server fixes those roles and derives their evidence instead of trusting caller labels. Real authentication, identity proof, and production/provider mutations remain outside this lab.                   |
 
 ## Run it locally
 
@@ -72,7 +72,8 @@ Reproducible demo:
 1. Run each fixture from top left to bottom right.
 2. On **Timeout and recovery**, observe `INDETERMINATE`, then choose **Reconcile safely**.
 3. Choose **Approve as reviewer**, then **Run handoff drill**.
-4. Confirm the five workflow steps are complete and the evidence rail remains explicit about the latest consequential state.
+4. Download the evidence bundle and inspect its contract hash, approval digest, completed decisions, receipt hashes, and bundle digest.
+5. Confirm the five workflow steps are complete and the evidence rail remains explicit about the latest consequential state.
 
 ## Verification
 
@@ -87,7 +88,7 @@ npm run build
 npm run test:e2e
 ```
 
-The current local evidence run contains 39 Vitest tests across 6 files and 3 Playwright tests. The acceptance suite maps twelve blueprint controls. `test:controls` runs that control suite twice. `test:mutation` disables the critical restricted-field detector, requires the control to fail, restores it, and requires two clean passes. Coverage thresholds are enforced at 80% for statements, branches, functions, and lines. Exact outputs and the original failing-before control are retained in [validation evidence](docs/evidence/validation.md).
+The current evidence run records exact Vitest and Playwright counts in [validation evidence](docs/evidence/validation.md). The acceptance suite maps twelve blueprint controls. `test:controls` runs that control suite twice. `test:mutation` disables the critical restricted-field detector on the shipped service/domain path, requires the control to fail, restores it, and requires two clean passes. Coverage thresholds are enforced at 80% for statements, branches, functions, and lines.
 
 ## Security and privacy
 
@@ -95,11 +96,15 @@ The current local evidence run contains 39 Vitest tests across 6 files and 3 Pla
 - Restricted-field detection runs before adapter construction; receipts retain a path and digest, never the restricted value.
 - The adapter is a local synthetic boundary with an allowlisted sandbox capability set. There is no provider SDK or credential path.
 - Timeout after possible commit is not retried automatically. Read-only reconciliation is required.
-- Duplicate events link to the original operation and create no new effect.
-- Approval is bound to an exact hash and rejects self-approval or stale artifacts.
+- Duplicate events require an accepted original operation and include its terminal receipt hash; they create no new effect.
+- Reconciliation requires a server-recorded indeterminate case plus read-only synthetic provider/client record digests.
+- Approval input is limited to the current artifact hash; the server requires an accepted receipt chain and supplies the fixed independent-reviewer simulation.
+- Handoff accepts no caller-supplied decisions or roles. It derives and exports a digest-bound bundle from server session evidence.
 - The text secret scan checks common private-key, provider-key, access-key, and assigned-secret shapes.
 
 See the [threat model](docs/security/threat-model.md) and [operator runbook](docs/operations/runbook.md). These controls are implementation evidence, not a compliance certification or external security assessment.
+
+Known upstream risk: as of 2026-08-01, `npm audit --omit=dev` reports advisories in Next 16.2.12's framework-owned PostCSS 8.4.31 and optional Sharp 0.34.5 dependencies. This lab accepts no CSS/image uploads, has no runtime CSS processor, imports neither `next/image` nor Sharp, and is not deployed, so the reviewed exploit paths are not reachable in the implemented surface. The lockfile should move to a supported stable Next release once it carries patched PostCSS and Sharp ranges; framework-owned pins are not silently overridden. See the [PostCSS](https://github.com/advisories/GHSA-r28c-9q8g-f849) and [Sharp](https://github.com/advisories/GHSA-f88m-g3jw-g9cj) advisories.
 
 ## Commercial hypothesis and evidence boundary
 
@@ -108,7 +113,7 @@ The commercial hypothesis is that implementation teams will pay to shorten sourc
 Implemented now:
 
 - A complete synthetic payment-integration acceptance vertical.
-- Normal, prohibited, duplicate, indeterminate, recovery, approval, and ownership paths.
+- Evidence-bound normal, prohibited, duplicate, indeterminate, recovery, approval, bundle export, and ownership paths.
 - Typed API/service/domain boundaries, deterministic receipts, accessible responsive UI, tests, CI, and operating documentation.
 
 Proposed, not claimed:
