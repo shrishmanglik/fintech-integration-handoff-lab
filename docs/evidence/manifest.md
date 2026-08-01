@@ -11,20 +11,20 @@ Evidence state is separated by source class. A stronger layer is never inferred 
 | Restricted data blocks before adapter/model                                                    | VERIFIED                   | failing-before, focused positive, killed mutant, two restored passes                         |
 | Normal, duplicate, timeout, reconciliation, approval, and handoff paths run                    | VERIFIED                   | 39 Vitest tests and 3 Playwright tests; manual browser journey                               |
 | Production build completes                                                                     | VERIFIED                   | local `next build` exit 0                                                                    |
-| Repository text secret scan                                                                    | VERIFIED                   | 65 text files scanned, 0 common secret-shape matches                                         |
+| Repository text secret scan                                                                    | VERIFIED                   | 66 text files scanned, 0 common secret-shape matches                                         |
 | UI is responsive and automatically detectable WCAG A/AA issues are absent on tested pages      | VERIFIED within test scope | axe browser test plus 390px overflow test; not a complete accessibility audit                |
 | Persistence/schema/RLS exists                                                                  | NOT IMPLEMENTED            | no database is used; future Supabase/RLS architecture is proposed only                       |
 
 ## GitHub committed truth
 
-| Claim                          | Status                            | Evidence                                                |
-| ------------------------------ | --------------------------------- | ------------------------------------------------------- |
-| Repository visibility          | VERIFIED PUBLIC                   | GitHub repository metadata checked before clone         |
-| Branch                         | PENDING FINAL PUSH                | `dev/fintech-integration-handoff-lab-initial-build`     |
-| Pull request                   | PENDING FINAL PUSH                | created only after focused local proof                  |
-| Hosted CI                      | UNKNOWN UNTIL REAL STEPS COMPLETE | a badge or queued/zero-step run is not passing evidence |
-| Merge/default-branch inclusion | NOT AUTHORIZED / NOT DONE         | PR must remain unmerged                                 |
-| Deployment                     | NOT AUTHORIZED / NOT DONE         | no production or preview deployment requested           |
+| Claim                          | Status                            | Evidence                                                                                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository visibility          | VERIFIED PUBLIC                   | GitHub repository metadata checked before clone                                                                                                                                                                                                           |
+| Build branch                   | MUTABLE - VERIFY LIVE             | [`dev/fintech-integration-handoff-lab-initial-build`](https://github.com/shrishmanglik/fintech-integration-handoff-lab/tree/dev/fintech-integration-handoff-lab-initial-build); local implementation commit `cc94e05`, recruiter package commit `ef2174d` |
+| Pull request                   | MUTABLE - VERIFY LIVE             | [current pull requests](https://github.com/shrishmanglik/fintech-integration-handoff-lab/pulls); the exact PR receipt is created after this immutable manifest is committed                                                                               |
+| Hosted CI                      | UNKNOWN UNTIL REAL STEPS COMPLETE | [workflow runs](https://github.com/shrishmanglik/fintech-integration-handoff-lab/actions/workflows/ci.yml); a badge or queued/zero-step run is not passing evidence                                                                                       |
+| Merge/default-branch inclusion | NOT AUTHORIZED / NOT DONE         | PR must remain unmerged                                                                                                                                                                                                                                   |
+| Deployment                     | NOT AUTHORIZED / NOT DONE         | no production or preview deployment requested                                                                                                                                                                                                             |
 
 ## Provider, customer, and commercial truth
 
