@@ -1,0 +1,149 @@
+{
+  "title": "Fintech Integration Handoff Lab - Build Evidence",
+  "subtitle": "Development Studio builder closeout; synthetic Phase 2 vertical",
+  "author": "Development Studio BUILDER",
+  "decisions_needed": [],
+  "sections": [
+    {
+      "title": "Authority and scope",
+      "subtitle": "what was authorized and corrected",
+      "blocks": [
+        {
+          "type": "facts",
+          "items": [
+            {
+              "state": "VERIFIED",
+              "claim": "Current authority root is `C:\\AGI`; role and Development Studio autoload were completed there.",
+              "evidence": "Founder correction plus complete reads of ROLE-LOADING.md and DIRECTOR-AUTOLOAD.md."
+            },
+            {
+              "state": "GAP",
+              "claim": "The original `C:\\MDS` authority root was stale and is recorded as corrected.",
+              "evidence": "The stale root was replaced only after live verification and founder instruction."
+            },
+            {
+              "state": "DONE",
+              "claim": "Collision surface remained the isolated public product repository only.",
+              "evidence": "C:\\mds-worktrees\\Application-Projects\\fintech-integration-handoff-lab"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Implemented product vertical",
+      "subtitle": "deterministic machine fit and human authority",
+      "blocks": [
+        {
+          "type": "table",
+          "columns": ["Layer", "Status", "Evidence"],
+          "rows": [
+            {
+              "Layer": "Deterministic",
+              "Status": "DONE",
+              "Evidence": "Typed source/contract/fixture/command/report/receipt models; policy gates; duplicate and timeout recovery; hash-chain receipts"
+            },
+            {
+              "Layer": "AI",
+              "Status": "VERIFIED",
+              "Evidence": "Runtime model call count is structurally zero; no model dependency or key"
+            },
+            {
+              "Layer": "Human",
+              "Status": "DONE",
+              "Evidence": "Non-builder exact-hash approval and receiving-owner handoff gate"
+            },
+            {
+              "Layer": "Persistence",
+              "Status": "GAP",
+              "Evidence": "Not required or implemented; Supabase and RLS remain proposed only"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Local validation",
+      "subtitle": "measured controls, not inferred checks",
+      "blocks": [
+        {
+          "type": "facts",
+          "items": [
+            {
+              "state": "VERIFIED",
+              "claim": "Vitest passed 39/39 tests across 6 files.",
+              "evidence": "npm run test"
+            },
+            {
+              "state": "VERIFIED",
+              "claim": "Coverage exceeded all 80% gates.",
+              "evidence": "Statements 91.36%; branches 88.37%; functions 96.77%; lines 95.31%."
+            },
+            {
+              "state": "VERIFIED",
+              "claim": "Twelve blueprint controls passed twice.",
+              "evidence": "npm run test:controls -> PASS_TWICE"
+            },
+            {
+              "state": "VERIFIED",
+              "claim": "Disabled restricted-field detector made the focused control fail; restored detector passed twice.",
+              "evidence": "npm run test:mutation -> MUTANT_KILLED_RESTORED_PASS_TWICE"
+            },
+            {
+              "state": "VERIFIED",
+              "claim": "Production build and three browser checks passed.",
+              "evidence": "next build exit 0; Playwright 3/3 including journey, automated accessibility scan, and 390px overflow."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evidence boundaries",
+      "subtitle": "claim ceilings by source class",
+      "blocks": [
+        {
+          "type": "table",
+          "columns": ["Source", "Status", "Evidence"],
+          "rows": [
+            {
+              "Source": "Local",
+              "Status": "VERIFIED",
+              "Evidence": "Implementation, tests, build, browser journey, and screenshot"
+            },
+            {
+              "Source": "GitHub",
+              "Status": "UNVERIFIED",
+              "Evidence": "Final branch push, PR, and real hosted steps are recorded after publication"
+            },
+            {
+              "Source": "Provider",
+              "Status": "GAP",
+              "Evidence": "No account, credential, API call, webhook, database, payment, or deployment used"
+            },
+            {
+              "Source": "Customer/commercial",
+              "Status": "GAP",
+              "Evidence": "Demand, users, revenue, ROI, outcomes, and testimonials remain UNKNOWN and unclaimed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Handoff",
+      "subtitle": "review and publication boundary",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Push only `dev/fintech-integration-handoff-lab-initial-build`.",
+            "Open one pull request; do not merge or deploy.",
+            "Give the immutable final commit to a distinct read-only REVIEWER session.",
+            "Treat queued, skipped, billing-blocked, or zero-step hosted CI as UNKNOWN rather than green."
+          ]
+        }
+      ]
+    }
+  ]
+}
