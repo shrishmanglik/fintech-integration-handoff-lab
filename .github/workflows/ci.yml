@@ -1,0 +1,56 @@
+name: Pull request validation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit, integration, and acceptance tests with coverage
+        run: npm run test:coverage
+
+      - name: Run critical controls twice
+        run: npm run test:controls
+
+      - name: Kill critical mutants and restore twice
+        run: npm run test:mutation
+
+      - name: Scan repository text for common secret shapes
+        run: npm run scan:secrets
+
+      - name: Production build
+        run: npm run build
+
+      - name: Browser journey, accessibility, and responsive checks
+        run: npm run test:e2e
