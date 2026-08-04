@@ -43,7 +43,7 @@ jobs:
       - name: Run critical controls twice
         run: npm run test:controls
 
-      - name: Kill the restricted-field mutant and restore twice
+      - name: Kill critical mutants and restore twice
         run: npm run test:mutation
 
       - name: Scan repository text for common secret shapes

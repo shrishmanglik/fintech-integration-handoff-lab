@@ -17,4 +17,4 @@ The governed blueprint was treated as design authority for a Phase 2 synthetic p
 | FIDO-AT11 ROI honesty         | Commercial phase refuses viability language without baseline evidence                                                    |
 | FIDO-AT12 phase discipline    | Production and recurring-product phases remain blocked on missing evidence                                               |
 
-Automated mappings live in `tests/acceptance/controls.test.ts`. The critical restricted-field production path has a separate mutation control so the suite must fail when that detector is disabled.
+Automated mappings live in `tests/acceptance/controls.test.ts`. The restricted-field and same-operation idempotency production paths have separate mutation controls, so the suite must fail when either detector is disabled.

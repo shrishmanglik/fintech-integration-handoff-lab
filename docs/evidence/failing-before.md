@@ -12,7 +12,21 @@ Test files: 1 failed
 Tests: 1 failed
 ```
 
-The mutation harness requires that failure, restores the detector, and requires the production-path control to pass twice. Result: `MUTANT_KILLED_RESTORED_PASS_TWICE`.
+The mutation harness requires that failure, restores the detector, and requires the production-path control to pass twice.
+
+## Same-operation idempotency
+
+The distinct review replayed `good-payment` twice in one fresh session. Before the guard, the focused regression control failed:
+
+```text
+tests/integration/lab-service.test.ts
+Expected: DUPLICATE_NO_EFFECT, adapterCallCount 0
+Received: SANDBOX_ACCEPTED, adapterCallCount 1
+Test files: 1 failed
+Tests: 1 failed, 8 passed
+```
+
+The correction applies idempotency to every previously accepted operation key, not only a separately labelled duplicate fixture. A dedicated production-path mutation control now disables `idempotency`, requires that control to fail, restores the detector, and requires two clean passes. Combined result: `ALL_MUTANTS_KILLED_RESTORED_PASS_TWICE`.
 
 ## Evidence-bound session authority
 

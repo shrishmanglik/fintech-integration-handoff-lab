@@ -28,6 +28,23 @@ describe("lab service boundary", () => {
     });
   });
 
+  it("treats a same-operation replay as no effect", () => {
+    expect(
+      handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" }),
+    ).toMatchObject({
+      decision: "SANDBOX_ACCEPTED",
+      adapterCallCount: 1,
+      acceptedClientEffects: 1,
+    });
+    expect(
+      handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" }),
+    ).toMatchObject({
+      decision: "DUPLICATE_NO_EFFECT",
+      adapterCallCount: 0,
+      acceptedClientEffects: 1,
+    });
+  });
+
   it("rejects an unknown fixture", () => {
     expect(() =>
       handleLabCommand({ action: "run", sessionId, fixtureId: "missing" }),

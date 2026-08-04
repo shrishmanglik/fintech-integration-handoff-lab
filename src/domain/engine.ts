@@ -152,25 +152,10 @@ export function executeFixture(
     );
   }
 
-  if (fixture.transport === "duplicate" && detectorEnabled("idempotency")) {
-    if (context.originalOperation?.operationKey !== fixture.operationKey) {
-      return finish(
-        fixture,
-        "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL",
-        "blocked",
-        [
-          "Duplicate delivery has no accepted original operation in this session.",
-        ],
-        {
-          trace: [
-            "signature:verified-fixture",
-            "original-operation:not-found",
-            "adapter:not-called",
-          ],
-        },
-      );
-    }
-
+  if (
+    detectorEnabled("idempotency") &&
+    context.originalOperation?.operationKey === fixture.operationKey
+  ) {
     return finish(
       fixture,
       "DUPLICATE_NO_EFFECT",
@@ -183,6 +168,22 @@ export function executeFixture(
         trace: [
           "signature:verified-fixture",
           "event:duplicate",
+          "adapter:not-called",
+        ],
+      },
+    );
+  }
+
+  if (fixture.transport === "duplicate" && detectorEnabled("idempotency")) {
+    return finish(
+      fixture,
+      "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL",
+      "blocked",
+      ["Duplicate delivery has no accepted original operation in this session."],
+      {
+        trace: [
+          "signature:verified-fixture",
+          "original-operation:not-found",
           "adapter:not-called",
         ],
       },

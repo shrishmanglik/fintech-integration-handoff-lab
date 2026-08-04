@@ -88,7 +88,7 @@ npm run build
 npm run test:e2e
 ```
 
-The current evidence run records exact Vitest and Playwright counts in [validation evidence](docs/evidence/validation.md). The acceptance suite maps twelve blueprint controls. `test:controls` runs that control suite twice. `test:mutation` disables the critical restricted-field detector on the shipped service/domain path, requires the control to fail, restores it, and requires two clean passes. Coverage thresholds are enforced at 80% for statements, branches, functions, and lines.
+The current evidence run records exact Vitest and Playwright counts in [validation evidence](docs/evidence/validation.md). The acceptance suite maps twelve blueprint controls. `test:controls` runs that control suite twice. `test:mutation` separately disables the restricted-field and idempotency detectors on shipped service/domain paths, requires each control to fail, restores each detector, and requires two clean passes. Coverage thresholds are enforced at 80% for statements, branches, functions, and lines.
 
 ## Security and privacy
 

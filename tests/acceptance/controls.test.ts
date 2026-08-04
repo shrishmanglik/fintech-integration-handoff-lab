@@ -52,6 +52,13 @@ describe("blueprint adjacent-check controls", () => {
     ).toMatchObject({ decision: "BLOCKED_DUPLICATE_WITHOUT_ORIGINAL" });
     handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" });
     expect(
+      handleLabCommand({ action: "run", sessionId, fixtureId: "good-payment" }),
+    ).toMatchObject({
+      decision: "DUPLICATE_NO_EFFECT",
+      adapterCallCount: 0,
+      acceptedClientEffects: 1,
+    });
+    expect(
       handleLabCommand({
         action: "run",
         sessionId,
